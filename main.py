@@ -1,8 +1,10 @@
 import os
+import threading
 import subprocess
 import uuid
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 if not BOT_TOKEN:
@@ -26,6 +28,21 @@ LQ_CHAIN = (
     "volume=4dB"
 )
 
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        pass
+
+def run_health_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    server.serve_forever()
+
+threading.Thread(target=run_health_server, daemon=True).start()
 
 def extract_base_title(message) -> tuple[str, str | None]:
     """Возвращает (базовое_название, исполнитель)."""
